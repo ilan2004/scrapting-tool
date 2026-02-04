@@ -1,0 +1,50 @@
+{
+  "total_businesses": 9,
+  "successful": 1,
+  "failed": 8,
+  "success_rate": 11.11111111111111,
+  "confidence_distribution": {
+    "HIGH": 0,
+    "MEDIUM": 0,
+    "LOW": 1,
+    "NONE": 8
+  },
+  "priority_distribution": {
+    "PRIORITY_HIGH": 0,
+    "PRIORITY_MEDIUM": 0,
+    "PRIORITY_LOW": 9
+  },
+  "source_statistics": {
+    "WHOIS": {
+      "attempts": 9,
+      "successes": 0,
+      "success_rate": 0.0
+    },
+    "GOVERNMENT": {
+      "attempts": 9,
+      "successes": 0,
+      "success_rate": 0.0
+    },
+    "PHOTOS": {
+      "attempts": 9,
+      "successes": 0,
+      "success_rate": 0.0
+    },
+    "GOOGLE_REVIEWS": {
+      "attempts": 9,
+      "successes": 0,
+      "success_rate": 0.0
+    },
+    "YELP": {
+      "attempts": 9,
+      "successes": 0,
+      "success_rate": 0.0
+    },
+    "WAYBACK": {
+      "attempts": 9,
+      "successes": 1,
+      "success_rate": 11.11111111111111
+    }
+  },
+  "generated_at": "2026-01-28T09:28:58.207629"
+}

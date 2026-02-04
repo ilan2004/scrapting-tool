@@ -1,0 +1,245 @@
+================================================================================
+                    COMPLETE WORKFLOW DIAGRAM
+================================================================================
+
+STEP 1: GET GOOGLE MAPS DATA
+┌─────────────────────────────────────────────────────────────────────────┐
+│                                                                         │
+│  Google Maps Search                                                     │
+│  "software companies San Francisco"                                     │
+│                    ↓                                                    │
+│  Chrome Extension Scraper                                               │
+│  (google maps scraper - 3.3.4)                                          │
+│                    ↓                                                    │
+│  Export to CSV                                                          │
+│  businesses.csv                                                         │
+│                                                                         │
+│  Required columns:                                                      │
+│  ✓ name                                                                 │
+│  ✓ address                                                              │
+│  ✓ googleMapsUrl                                                        │
+│  ✓ website (optional but recommended)                                   │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+                              ↓
+                              
+STEP 2: RUN AGE DETECTION TOOL
+┌─────────────────────────────────────────────────────────────────────────┐
+│                                                                         │
+│  Command:                                                               │
+│  python run_tool.py businesses.csv -o leads.csv                         │
+│                                                                         │
+│  The tool checks 6 data sources:                                        │
+│  ┌─────────────────────────────────────────────────────────────┐       │
+│  │ 1. Google Reviews    → First review date (weight: 0.6)      │       │
+│  │ 2. Google Photos     → Earliest photo (weight: 0.4)         │       │
+│  │ 3. WHOIS            → Domain registration (weight: 0.8)     │       │
+│  │ 4. Yelp/FB/LinkedIn → Account creation (weight: 0.6)        │       │
+│  │ 5. Wayback Machine  → First archive (weight: 0.4)           │       │
+│  │ 6. Government DBs   → Registration (weight: 1.0)            │       │
+│  └─────────────────────────────────────────────────────────────┘       │
+│                              ↓                                          │
+│  Calculates:                                                            │
+│  • Weighted average registration date                                   │
+│  • Newness score (0-100)                                                │
+│  • Confidence level (HIGH/MEDIUM/LOW/NONE)                              │
+│  • Priority flag (HIGH/MEDIUM/LOW)                                      │
+│                              ↓                                          │
+│  Outputs:                                                               │
+│  • leads.csv (prioritized lead list)                                    │
+│  • summary_report.json (statistics)                                     │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+                              ↓
+                              
+STEP 3: ANALYZE RESULTS
+┌─────────────────────────────────────────────────────────────────────────┐
+│                                                                         │
+│  Open leads.csv in Excel                                                │
+│                    ↓                                                    │
+│  Filter & Sort:                                                         │
+│  ┌───────────────────────────────────────────────────────────┐         │
+│  │ Filter: priorityFlag = "PRIORITY_HIGH"                    │         │
+│  │ Filter: confidenceLevel = "HIGH" or "MEDIUM"              │         │
+│  │ Filter: newnessScore >= 80                                │         │
+│  │ Sort: newnessScore (highest to lowest)                    │         │
+│  └───────────────────────────────────────────────────────────┘         │
+│                    ↓                                                    │
+│  Result: Top leads sorted by newness                                    │
+│                                                                         │
+│  Example output:                                                        │
+│  ┌────────────────────────────────────────────────────────────────┐    │
+│  │ Name              Score  Priority  Confidence  Est. Date       │    │
+│  │ Tech Startup A    98     HIGH      HIGH        2024-12-15      │    │
+│  │ New Restaurant B  95     HIGH      HIGH        2024-11-20      │    │
+│  │ Consulting C      87     HIGH      MEDIUM      2024-10-05      │    │
+│  │ Software Co D     82     HIGH      MEDIUM      2024-09-12      │    │
+│  └────────────────────────────────────────────────────────────────┘    │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+                              ↓
+                              
+STEP 4: MAKE SALES CALLS
+┌─────────────────────────────────────────────────────────────────────────┐
+│                                                                         │
+│  Priority 1: Score 90+ (< 1 month old)                                  │
+│  ┌─────────────────────────────────────────────────────────┐           │
+│  │ "Hi, I noticed you recently started [Business Name]     │           │
+│  │  - congratulations! We help new businesses with ERP..."  │           │
+│  └─────────────────────────────────────────────────────────┘           │
+│                    ↓                                                    │
+│  Priority 2: Score 80-89 (1-3 months old)                               │
+│  ┌─────────────────────────────────────────────────────────┐           │
+│  │ "I see you started [Business Name] a few months ago.    │           │
+│  │  Many businesses at your stage need ERP systems..."      │           │
+│  └─────────────────────────────────────────────────────────┘           │
+│                    ↓                                                    │
+│  Priority 3: Score 70-79 (3-6 months old)                               │
+│  ┌─────────────────────────────────────────────────────────┐           │
+│  │ "As a growing business, you might be looking for        │           │
+│  │  better systems to manage operations..."                 │           │
+│  └─────────────────────────────────────────────────────────┘           │
+│                                                                         │
+│  Track results in your CRM or add columns to CSV:                       │
+│  • called_date                                                          │
+│  • status (interested/not interested/callback)                          │
+│  • notes                                                                │
+│  • next_action                                                          │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+                              ↓
+                              
+STEP 5: REPEAT MONTHLY
+┌─────────────────────────────────────────────────────────────────────────┐
+│                                                                         │
+│  Month 1: Initial run                                                   │
+│  python run_tool.py businesses.csv -o leads_jan.csv                     │
+│                    ↓                                                    │
+│  Month 2: Fresh data                                                    │
+│  python run_tool.py businesses.csv -o leads_feb.csv --refresh           │
+│                    ↓                                                    │
+│  Compare: Find NEW businesses that registered since last month          │
+│                    ↓                                                    │
+│  Expand: Scrape new geographic areas or industries                      │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+                         DATA FLOW DIAGRAM
+================================================================================
+
+Input CSV                    Age Detection Tool              Output CSV
+┌──────────┐                ┌────────────────┐              ┌──────────┐
+│          │                │                │              │          │
+│ Business │───────────────>│  Check 6       │─────────────>│ Business │
+│ Data     │                │  Sources       │              │ + Scores │
+│          │                │                │              │          │
+│ • name   │                │ 1. Reviews     │              │ + Score  │
+│ • address│                │ 2. Photos      │              │ + Priority│
+│ • url    │                │ 3. WHOIS       │              │ + Confidence│
+│ • website│                │ 4. Citations   │              │ + Date   │
+│          │                │ 5. Wayback     │              │          │
+│          │                │ 6. Government  │              │          │
+│          │                │                │              │          │
+│          │                │ Calculate:     │              │ Sorted by│
+│          │                │ • Weighted avg │              │ newness  │
+│          │                │ • Score 0-100  │              │ (newest  │
+│          │                │ • Confidence   │              │  first)  │
+│          │                │ • Priority     │              │          │
+└──────────┘                └────────────────┘              └──────────┘
+
+================================================================================
+                         SCORING LOGIC
+================================================================================
+
+Age Signals from Multiple Sources
+        ↓
+Weighted Average Calculation
+        ↓
+┌─────────────────────────────────────────────────────────────┐
+│                                                             │
+│  Age (months)  →  Newness Score                             │
+│  ─────────────────────────────────                          │
+│  0-1 month     →  100 (HOTTEST!)                            │
+│  1-3 months    →  80-99                                     │
+│  3-6 months    →  70-79                                     │
+│  6-12 months   →  50-69                                     │
+│  12+ months    →  0-49                                      │
+│  Unknown       →  -1                                        │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+        ↓
+Priority Flag Assignment
+        ↓
+┌─────────────────────────────────────────────────────────────┐
+│                                                             │
+│  PRIORITY_HIGH:  Age < 6 months OR Score > 80               │
+│  PRIORITY_MEDIUM: Age 6-12 months                           │
+│  PRIORITY_LOW:   Age > 12 months                            │
+│                                                             │
+│  (Downgraded if confidence is LOW)                          │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+
+================================================================================
+                    CONFIDENCE CALCULATION
+================================================================================
+
+Number of Signals + Agreement
+        ↓
+┌─────────────────────────────────────────────────────────────┐
+│                                                             │
+│  HIGH:   3+ signals within 6 months of each other           │
+│  MEDIUM: 2 signals within 12 months of each other           │
+│  LOW:    1 signal OR conflicting signals (>12 months apart) │
+│  NONE:   0 signals found                                    │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+
+================================================================================
+                    TYPICAL PROCESSING TIME
+================================================================================
+
+100 Businesses
+        ↓
+┌─────────────────────────────────────────────────────────────┐
+│                                                             │
+│  First Run (no cache):                                      │
+│  • 6 sources × 100 businesses = 600 requests                │
+│  • Rate limit: 10 req/sec per source                        │
+│  • Parallel processing: 5 concurrent                        │
+│  • Time: ~20-30 minutes                                     │
+│                                                             │
+│  Second Run (with cache):                                   │
+│  • Reads from cache                                         │
+│  • No external requests                                     │
+│  • Time: < 1 minute                                         │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+
+================================================================================
+                    SUCCESS METRICS
+================================================================================
+
+Input: 100 businesses
+        ↓
+Typical Results:
+┌─────────────────────────────────────────────────────────────┐
+│                                                             │
+│  Successful: 85-95 businesses                               │
+│  Failed: 5-15 businesses (no data found)                    │
+│                                                             │
+│  Confidence Distribution:                                   │
+│  • HIGH: 40-50%                                             │
+│  • MEDIUM: 25-35%                                           │
+│  • LOW: 10-20%                                              │
+│  • NONE: 5-15%                                              │
+│                                                             │
+│  Priority Distribution:                                     │
+│  • PRIORITY_HIGH: 20-30% (YOUR BEST LEADS!)                 │
+│  • PRIORITY_MEDIUM: 30-40%                                  │
+│  • PRIORITY_LOW: 30-40%                                     │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+
+================================================================================

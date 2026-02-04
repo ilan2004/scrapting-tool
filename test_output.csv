@@ -1,0 +1,2 @@
+id,name,address,googleMapsUrl,website,phone,email,category,newnessScore,confidenceLevel,estimatedRegistrationDate,registrationDateRangeStart,registrationDateRangeEnd,priorityFlag,signalCount,signalSources,conflictCount,attemptedSources,failedSources
+d26ab2f4ded8bf5f,Artisan Bakery,"654 Oak Street, Seattle, WA 98101",https://maps.google.com/?cid=5678901234,,206-555-0500,,Bakery,-1.0,NONE,,,,PRIORITY_LOW,0,,0,"WAYBACK,WHOIS,GOVERNMENT,GOOGLE_REVIEWS,PHOTOS,YELP","WAYBACK,WHOIS,GOVERNMENT,GOOGLE_REVIEWS,PHOTOS,YELP"

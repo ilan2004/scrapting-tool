@@ -1,0 +1,75 @@
+{
+  "manifest_version": 3,
+  "name": "Leads-Sniper Google Maps Scraper ™",
+  "version": "3.3.4",
+  "description": "Scrape unlimited B2B leads from Google Maps in just minutes!",
+  "icons": {
+    "16": "images/icons/16x16.png",
+    "32": "images/icons/32x32.png",
+    "48": "images/icons/192x192.png",
+    "128": "images/icons/192x192.png"
+  },
+  "background": {
+    "service_worker": "service-worker-loader.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Leads Sniper Using Webpack",
+    "default_popup": "index.html"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "webRequest",
+    "identity",
+    "identity.email",
+    "activeTab",
+    "tabs",
+    "scripting"
+  ],
+  "content_scripts": [
+    {
+      "js": [
+        "assets/containtScript.ts-loader-WjHBPCbI.js"
+      ],
+      "matches": [
+        "https://*/maps/*",
+        "http://turbomarketer.me/*",
+        "http://turbomarketer.info/*",
+        "https://*/sorry/index*"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "https://2captcha.com/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "resources": [
+        "*.gif",
+        "*.svg"
+      ],
+      "use_dynamic_url": false
+    },
+    {
+      "matches": [
+        "http://turbomarketer.info/*",
+        "http://turbomarketer.me/*",
+        "https://*/*",
+        "https://*/*"
+      ],
+      "resources": [
+        "assets/2captcha-JW5byTEB.js",
+        "assets/databaseHelper-vObLgWV8.js",
+        "assets/trialCheker-U6KFEGWE.js",
+        "assets/containtScript.ts-DlLtzYIa.js"
+      ],
+      "use_dynamic_url": false
+    }
+  ]
+}
