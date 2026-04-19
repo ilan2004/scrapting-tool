@@ -111,25 +111,37 @@ class GoogleMapsScraper:
             max_scroll_attempts = 50
             
             while scraped_count < max_results and scroll_attempts < max_scroll_attempts:
-                # Find all business elements
-                business_elements = self.driver.find_elements(By.CSS_SELECTOR, "div.Nv2PK")
-                
                 # Process new businesses
-                for element in business_elements[scraped_count:]:
+                num_elements = len(self.driver.find_elements(By.CSS_SELECTOR, "div.Nv2PK"))
+                for i in range(scraped_count, num_elements):
                     if scraped_count >= max_results:
                         break
                     
                     try:
+                        elements = self.driver.find_elements(By.CSS_SELECTOR, "div.Nv2PK")
+                        if i >= len(elements): continue
+                        element = elements[i]
+                        
                         business = self._extract_business_data(element, scraped_count + 1)
-                        if business and business not in self.results:
-                            self.results.append(business)
-                            scraped_count += 1
-                            print(f"✅ [{scraped_count}/{max_results}] {business['name']}")
+                        if business:
+                            # Add a placeholder for oldest review if extraction failed or was skipped
+                            if 'oldest_review_date' not in business:
+                                business['oldest_review_date'] = ""
+                            
+                            if business not in self.results:
+                                self.results.append(business)
+                                scraped_count += 1
+                                print(f"✅ [{scraped_count}/{max_results}] {business['name']} (Est: {business.get('oldest_review_date', 'Unknown')})")
                     except Exception as e:
                         print(f"⚠️  Error extracting business: {e}")
                         continue
                 
                 # Scroll down to load more results
+                try:
+                    results_panel = self.wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "div[role='feed']")))
+                except:
+                    results_panel = self.driver.find_element(By.CSS_SELECTOR, "div.m6QErb")
+
                 self.driver.execute_script(
                     "arguments[0].scrollTop = arguments[0].scrollHeight",
                     results_panel
@@ -163,6 +175,143 @@ class GoogleMapsScraper:
             print(f"Scraped {len(self.results)} businesses before error")
             return self.results
     
+    def _extract_phone(self):
+        """Extract phone number using multiple strategies."""
+        # Strategy 1: Data item ID (Current)
+        try:
+            phone_elem = self.driver.find_element(By.CSS_SELECTOR, "button[data-item-id*='phone']")
+            phone = phone_elem.get_attribute('aria-label')
+            if phone:
+                return phone.replace('Phone: ', '').replace('Call phone number ', '').strip()
+        except:
+            pass
+            
+        # Strategy 2: Aria label search (Backup)
+        try:
+            buttons = self.driver.find_elements(By.TAG_NAME, "button")
+            for btn in buttons:
+                label = btn.get_attribute('aria-label') or ""
+                if label.startswith("Phone:") or label.startswith("Call:"):
+                    return label.replace('Phone: ', '').replace('Call: ', '').strip()
+        except:
+            pass
+
+        # Strategy 3: Partial Text Search in specific containers
+        try:
+            # Look for any element containing typical phone patterns
+            # This is a bit risky but good fallback
+            main_content = self.driver.find_element(By.CSS_SELECTOR, "div[role='main']")
+            content_text = main_content.text
+            # Look for lines starting with +91 or typical patterns
+            # regex for basic Indian/US phone formats
+            matches = re.findall(r'(?:\+91[\-\s]?)?[0-9]{10}', content_text)
+            if matches:
+                return matches[0]
+        except:
+            pass
+            
+        return ""
+
+    def _extract_address(self):
+        """Extract address using multiple strategies."""
+        # Strategy 1: Specific button (Current)
+        try:
+            address_elem = self.driver.find_element(By.CSS_SELECTOR, "button[data-item-id='address']")
+            address = address_elem.get_attribute('aria-label')
+            if address:
+                return address.replace('Address: ', '').strip()
+        except:
+            pass
+            
+        # Strategy 2: Class selector (Alternative)
+        try:
+            address_elem = self.driver.find_element(By.CSS_SELECTOR, "div.rogA2c")
+            address = address_elem.text.strip()
+            if address:
+                return address
+        except:
+            pass
+
+        # Strategy 3: Aria label search
+        try:
+            buttons = self.driver.find_elements(By.TAG_NAME, "button")
+            for btn in buttons:
+                label = btn.get_attribute('aria-label') or ""
+                if label.startswith("Address:"):
+                    return label.replace('Address: ', '').strip()
+        except:
+            pass
+            
+        return "Address not found"
+
+    def _extract_oldest_review_date(self):
+        """Navigate to reviews and find the oldest review date."""
+        try:
+            # 1. Click on the reviews tab/button
+            # Try different strategies for the reviews button
+            try:
+                # Strategy: Click the rating summary which usually expands reviews
+                summary_rating = self.driver.find_element(By.CSS_SELECTOR, "div.F7nice")
+                summary_rating.click()
+            except:
+                review_selectors = [
+                     "button[aria-label^='Reviews for']",
+                     "button[data-tab-index='1']",
+                     "div.jANrlb",
+                     "button.hh7fF"
+                ]
+                
+                reviews_btn = None
+                for selector in review_selectors:
+                    try:
+                        reviews_btn = self.driver.find_element(By.CSS_SELECTOR, selector)
+                        if reviews_btn: 
+                            reviews_btn.click()
+                            break
+                    except: continue
+            
+            time.sleep(2)
+
+            # 2. Find the reviews scrollable container
+            scrollable_div = None
+            scroll_selectors = ["div.m6QErb.DByne", "div[role='main']", "div.review-dialog-list"]
+            for sel in scroll_selectors:
+                try:
+                    scrollable_div = self.driver.find_element(By.CSS_SELECTOR, sel)
+                    if scrollable_div: break
+                except: continue
+
+            if not scrollable_div:
+                return "Scrollable reviews area not found"
+
+            # 3. Scroll to the bottom (limited)
+            # We don't want to scroll 1000 reviews. Let's limit to 3-5 scrolls.
+            last_height = self.driver.execute_script("return arguments[0].scrollHeight", scrollable_div)
+            for _ in range(3): # Limit to 3 scrolls for speed
+                self.driver.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight", scrollable_div)
+                time.sleep(2)
+                new_height = self.driver.execute_script("return arguments[0].scrollHeight", scrollable_div)
+                if new_height == last_height:
+                    break
+                last_height = new_height
+
+            # 4. Find the last review element and extract date
+            # Instead of relying on fragile CSS class names, look for relative dates like "2 years ago"
+            review_dates = self.driver.find_elements(By.XPATH, "//*[contains(text(), ' ago')]")
+
+            
+            if review_dates:
+                # Filter out empty texts and take the last one
+                valid_dates = [d.text.strip() for d in review_dates if d.text.strip()]
+                if valid_dates:
+                    return valid_dates[-1]
+            
+            return "No review dates found"
+            
+        except Exception as e:
+            # print(f"Debug: Error in oldest review extraction: {e}")
+            return "Error extracting"
+
     def _extract_business_data(self, element, index):
         """Extract data from a single business element."""
         business = {
@@ -172,13 +321,14 @@ class GoogleMapsScraper:
             'website': '',
             'phone': '',
             'email': '',
-            'category': ''
+            'category': '',
+            'oldest_review_date': ''
         }
         
         try:
             # Click on the business to open details
             element.click()
-            time.sleep(1.5)
+            time.sleep(2)  # Give time for details to load
             
             # Extract name
             try:
@@ -192,15 +342,7 @@ class GoogleMapsScraper:
                     business['name'] = f"Business {index}"
             
             # Extract address
-            try:
-                address_elem = self.driver.find_element(By.CSS_SELECTOR, "button[data-item-id='address']")
-                business['address'] = address_elem.get_attribute('aria-label').replace('Address: ', '')
-            except:
-                try:
-                    address_elem = self.driver.find_element(By.CSS_SELECTOR, "div.rogA2c")
-                    business['address'] = address_elem.text.strip()
-                except:
-                    business['address'] = "Address not found"
+            business['address'] = self._extract_address()
             
             # Get Google Maps URL
             business['googleMapsUrl'] = self.driver.current_url
@@ -213,12 +355,7 @@ class GoogleMapsScraper:
                 business['website'] = ""
             
             # Extract phone
-            try:
-                phone_elem = self.driver.find_element(By.CSS_SELECTOR, "button[data-item-id*='phone']")
-                phone_text = phone_elem.get_attribute('aria-label')
-                business['phone'] = phone_text.replace('Phone: ', '').replace('Call phone number ', '')
-            except:
-                business['phone'] = ""
+            business['phone'] = self._extract_phone()
             
             # Extract category
             try:
@@ -227,9 +364,25 @@ class GoogleMapsScraper:
             except:
                 business['category'] = ""
             
+            # Extract oldest review date
+            business['oldest_review_date'] = self._extract_oldest_review_date()
+            
+            # Go back to results
+            try:
+                back_btn = self.driver.find_element(By.CSS_SELECTOR, "button[aria-label*='Back']")
+                back_btn.click()
+                time.sleep(1.5)
+            except:
+                # some locales use different labels, try another selector if present
+                try:
+                    self.driver.find_element(By.CSS_SELECTOR, "button.hYB1gc").click()
+                    time.sleep(1.5)
+                except: pass
+                
             return business
             
         except Exception as e:
+            print(f"⚠️  Error extracting business details: {e}")
             return None
     
     def save_to_csv(self, filename):
@@ -240,7 +393,7 @@ class GoogleMapsScraper:
         
         try:
             with open(filename, 'w', newline='', encoding='utf-8') as f:
-                fieldnames = ['name', 'address', 'googleMapsUrl', 'website', 'phone', 'email', 'category']
+                fieldnames = ['name', 'address', 'googleMapsUrl', 'website', 'phone', 'email', 'category', 'oldest_review_date']
                 writer = csv.DictWriter(f, fieldnames=fieldnames)
                 
                 writer.writeheader()
