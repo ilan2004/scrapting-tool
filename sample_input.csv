@@ -1,0 +1,6 @@
+name,address,googleMapsUrl,website,phone,email,category
+"Tech Innovations LLC","123 Silicon Valley Blvd, San Jose, CA 95110","https://maps.google.com/?cid=1234567890","https://techinnovations.com","408-555-0100","contact@techinnovations.com","Software Development"
+"Green Leaf Cafe","456 Main Street, Portland, OR 97201","https://maps.google.com/?cid=2345678901","https://greenleafcafe.com","503-555-0200","info@greenleafcafe.com","Restaurant"
+"Urban Fitness Studio","789 Wellness Ave, Austin, TX 78701","https://maps.google.com/?cid=3456789012","https://urbanfitness.com","512-555-0300","hello@urbanfitness.com","Fitness Center"
+"Bright Future Consulting","321 Business Park Dr, Boston, MA 02101","https://maps.google.com/?cid=4567890123","https://brightfutureconsulting.com","617-555-0400","contact@brightfutureconsulting.com","Business Consulting"
+"Artisan Bakery","654 Oak Street, Seattle, WA 98101","https://maps.google.com/?cid=5678901234","","206-555-0500","","Bakery"
